@@ -1,0 +1,84 @@
+#calendar-dialog {
+  width: min(475px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  border: 1px solid #a77f59;
+  border-radius: 8px;
+  background: #e9ca94;
+  box-shadow: 0 20px 60px #33221c85;
+}
+
+#calendar-dialog::backdrop { background: #342820a3; }
+
+#calendar-dialog .dialog-head {
+  min-height: 55px;
+  border-bottom: 1px solid #b68b634f;
+  background: #f3dfb9;
+}
+
+#calendar-title { font-size: 21px; font-weight: 700; }
+
+.anniversary-body {
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: repeating-linear-gradient(93deg, #8f5c2920 0 1px, transparent 1px 13px, #fff6d12c 13px 14px, transparent 14px 27px), #e9ca94;
+}
+
+.anniversary-card {
+  display: grid;
+  grid-template-rows: auto minmax(75px, 1fr) auto;
+  place-items: center;
+  height: clamp(182px, 33dvh, 300px);
+  padding: 15px 12px 16px;
+  margin-bottom: 13px;
+  border: 1px solid #44372950;
+  border-radius: 8px;
+  background: linear-gradient(#2d2114a1, #181c1745 48%, #201912d4), url("album-thumbs/258.jpg") center 54% / cover, #546a66;
+  color: #fffefa;
+  text-shadow: 0 1px 4px #382715c9;
+  box-shadow: 0 4px 12px #6c44274d;
+  text-align: center;
+}
+
+.anniversary-name { margin: 0; font-size: 20px; font-weight: 700; }
+.anniversary-hero-count { display: flex; align-items: baseline; gap: 8px; margin: 0; font-variant-numeric: tabular-nums; }
+.anniversary-hero-count strong { font-size: 91px; line-height: 1; }
+.anniversary-hero-count span { font-size: 19px; }
+.anniversary-start { font-size: 14px; }
+.anniversary-tabs { display: grid; gap: 6px; }
+
+.anniversary-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 67px 32px;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  min-height: 37px;
+  border: 1px solid #96683e56;
+  border-radius: 5px;
+  background: #fff9eb;
+  color: #4a3529;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.anniversary-tab:hover { background: #fffdf6; border-color: #8f522b; }
+.anniversary-tab[aria-selected="true"] { border-color: #77513c; box-shadow: inset 3px 0 #9a623f; background: #fff1d0; }
+.anniversary-tab:focus-visible, .anniversary-card:focus-visible { outline: 2px solid #694238; outline-offset: 2px; }
+.anniversary-tab-name { margin: auto 10px; font-size: 15px; font-weight: 700; }
+
+.anniversary-tab strong, .anniversary-unit {
+  display: grid;
+  min-width: 0;
+  place-content: center;
+  color: #402518;
+  background: #eeaf62;
+}
+
+.anniversary-tab strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.anniversary-unit { font-size: 14px; color: #fff9ef; background: #9d4e28; }
+
+@media (max-width: 380px), (max-height: 620px) {
+  .anniversary-hero-count strong { font-size: 68px; }
+  .anniversary-name { font-size: 17px; }
+  .anniversary-tab-name { font-size: 14px; }
+}

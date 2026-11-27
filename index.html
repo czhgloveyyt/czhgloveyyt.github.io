@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4e7d0">
+  <meta name="description" content="属于czhg和yyt的小窝">
+  <title>czhg与yyt的小窝</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Palatino Linotype", "STSong", "SimSun", serif;
+      --ink: #49372f;
+      --paper: #fff9ea;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background: #c08b63;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(8px, 2.52cqh, 32px);
+      line-height: 1.1;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-align: center;
+      color: #fff0cf;
+      text-shadow: 1px 1px #49372f, 2px 2px #49372f, -1px -1px #be9870;
+    }
+
+    .room-view {
+      position: fixed;
+      inset: 0;
+      overflow: auto;
+    }
+
+    .room-shell {
+      position: relative;
+      width: max(100%, 150dvh);
+      height: max(100%, 47vw);
+      container-type: size;
+      isolation: isolate;
+    }
+
+    .room-shell > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    #room-art { z-index: 0; }
+    #studio-art { z-index: 1; pointer-events: none; }
+    #ambient-art { z-index: 2; pointer-events: none; }
+
+    .wall-title {
+      position: absolute;
+      z-index: 2;
+      left: 37.5%;
+      top: 4.44%;
+      width: 25%;
+      height: 6.3%;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .room-object {
+      position: absolute;
+      z-index: 3;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      image-rendering: pixelated;
+      transition: filter 130ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .room-object:hover,
+    .room-object:focus-visible {
+      filter: brightness(1.14) drop-shadow(0 0 3px #fff2ab) drop-shadow(0 0 7px #eab16a);
+      outline: 0;
+    }
+
+    .room-object:focus-visible::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border: 2px dashed #ffeab5;
+      pointer-events: none;
+    }
+
+    .room-object canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+
+    .calendar { left: 34.79%; top: 13.70%; width: 6.04%; height: 12.96%; }
+    .photo-frame { left: 43.33%; top: 13.70%; width: 8.125%; height: 12.96%; }
+    .fridge { left: 85.63%; top: 24.44%; width: 11.88%; height: 34.07%; }
+    .toys { left: 38.33%; top: 79.26%; width: 16.67%; height: 14.81%; }
+
+    dialog {
+      width: min(430px, calc(100vw - 36px));
+      max-height: min(640px, calc(100svh - 40px));
+      padding: 0;
+      overflow: auto;
+      color: var(--ink);
+      background: var(--paper);
+      border: 3px solid #654a39;
+      border-radius: 2px;
+      box-shadow: 8px 9px 0 rgba(77, 53, 39, .26);
+    }
+
+    dialog::backdrop { background: rgba(54, 47, 39, .43); }
+
+    .dialog-head {
+      min-height: 58px;
+      padding: 11px 14px 11px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #b59a75;
+      background: #f3e2c1;
+    }
+
+    .dialog-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
+
+    .close {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #715340;
+      border-radius: 1px;
+      color: #533c30;
+      background: #fff8e8;
+      font: 23px/1 sans-serif;
+      cursor: pointer;
+    }
+
+    .dialog-body { padding: 18px; }
+    .fridge-picture { width: min(100%, 220px); aspect-ratio: 8 / 9; margin: 0 auto; display: block; image-rendering: pixelated; border: 3px solid #63756a; box-shadow: 4px 5px 0 #d3c5a6; }
+
+    @media (max-width: 600px) {
+      .close { width: 38px; height: 38px; }
+      .dialog-body { padding: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+  </style>
+  <link rel="stylesheet" href="album.css">
+  <link rel="stylesheet" href="anniversaries.css">
+  <link rel="stylesheet" href="toys-games.css">
+</head>
+<body>
+  <main class="room-view">
+    <section class="room-shell" aria-label="卧室主场景">
+      <canvas id="room-art" width="480" height="270" role="img" aria-label="黄昏的像素卧室，电脑桌前摆着电竞椅，镜子前的地胶上放着一双芭蕾舞鞋"></canvas>
+      <canvas id="studio-art" width="480" height="270" aria-hidden="true"></canvas>
+      <canvas id="ambient-art" width="480" height="270" aria-hidden="true"></canvas>
+      <div class="wall-title"><h1>czhg与yyt的小窝</h1></div>
+      <button class="room-object calendar" type="button" aria-haspopup="dialog" aria-controls="calendar-dialog" aria-label="打开日历"><canvas width="29" height="35"></canvas></button>
+      <button class="room-object photo-frame" type="button" aria-haspopup="dialog" aria-controls="album-dialog" aria-label="打开相册"><canvas width="39" height="35"></canvas></button>
+      <button class="room-object fridge" type="button" aria-haspopup="dialog" aria-controls="fridge-dialog" aria-label="打开冰箱"><canvas width="57" height="92"></canvas></button>
+      <button class="room-object toys" type="button" aria-haspopup="dialog" aria-controls="toys-dialog" aria-label="打开双人小游戏" title="双人小游戏"><canvas width="80" height="40"></canvas></button>
+    </section>
+  </main>
+
+  <dialog id="calendar-dialog" aria-labelledby="calendar-title">
+    <div class="dialog-head"><h2 id="calendar-title">我们的纪念日</h2><button class="close" type="button" aria-label="关闭纪念日" autofocus>×</button></div>
+    <div class="dialog-body anniversary-body">
+      <div class="anniversary-card" id="anniversary-detail" role="tabpanel" tabindex="0">
+        <p class="anniversary-name"></p>
+        <p class="anniversary-hero-count"><strong></strong><span>天</span></p>
+        <time class="anniversary-start"></time>
+      </div>
+      <div class="anniversary-tabs" role="tablist" aria-label="纪念日" aria-orientation="vertical"></div>
+    </div>
+  </dialog>
+  <dialog id="fridge-dialog" aria-labelledby="fridge-title">
+    <div class="dialog-head"><h2 id="fridge-title">冰箱</h2><button class="close" type="button" aria-label="关闭">×</button></div>
+    <div class="dialog-body"><canvas id="fridge-interior" class="fridge-picture" width="96" height="108" role="img" aria-label="冰箱里的牛奶、水果和饮料"></canvas></div>
+  </dialog>
+  <dialog id="toys-dialog" aria-labelledby="toys-title">
+    <div class="dialog-head"><h2 id="toys-title">玩具角</h2><button class="close" type="button" aria-label="关闭玩具角" autofocus>×</button></div>
+    <div id="toy-games" class="dialog-body"></div>
+  </dialog>
+  <dialog id="album-dialog" aria-labelledby="album-title">
+    <div class="album-cover">
+      <header class="album-header">
+        <div>
+          <h2 id="album-title">我们的相册</h2>
+          <p class="album-total"></p>
+        </div>
+        <button class="close album-close" type="button" aria-label="关闭相册" autofocus>×</button>
+      </header>
+      <div class="album-book" aria-label="相册内页">
+        <div class="album-leaf album-leaf-left"></div>
+        <div class="album-leaf album-leaf-right"></div>
+      </div>
+      <footer class="album-footer">
+        <button class="album-turn" type="button" data-album-step="-1"><span aria-hidden="true">←</span> 上一页</button>
+        <span class="album-page-select">
+          <select aria-label="跳到相册指定页"></select>
+          <span class="album-page-count" aria-hidden="true"></span>
+        </span>
+        <button class="album-turn" type="button" data-album-step="1">下一页 <span aria-hidden="true">→</span></button>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="album-viewer" aria-label="查看大图">
+    <div class="album-viewer-layout">
+      <header class="album-viewer-header">
+        <span class="album-image-count" aria-live="polite"></span>
+        <button class="close album-close" type="button" aria-label="返回相册" autofocus>×</button>
+      </header>
+      <div class="album-image-stage">
+        <button class="album-photo-arrow" type="button" data-photo-step="-1" aria-label="上一张">‹</button>
+        <img class="album-full-photo" alt="">
+        <button class="album-photo-arrow" type="button" data-photo-step="1" aria-label="下一张">›</button>
+        <p class="album-full-error" hidden>这张照片暂时无法读取</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="room-background.js"></script>
+  <script src="room-studio.js"></script>
+  <script src="room-objects.js"></script>
+  <script src="room-toys.js"></script>
+  <script src="room-ambient.js"></script>
+  <script src="anniversaries.js"></script>
+  <script src="toys-games.js"></script>
+  <script src="album-photos.js"></script>
+  <script src="album.js"></script>
+  <script>
+    function paint(canvas, draw, ...args) {
+      const context = canvas.getContext("2d");
+      context.imageSmoothingEnabled = false;
+      draw(context, ...args);
+    }
+
+    paint(document.querySelector("#room-art"), drawBedroom);
+    paint(document.querySelector("#studio-art"), drawStudio);
+    startRoomAnimation(document.querySelector("#ambient-art"));
+    paint(document.querySelector(".photo-frame canvas"), drawPhotoFrame);
+    paint(document.querySelector(".fridge canvas"), drawFridge);
+    paint(document.querySelector(".toys canvas"), drawToyPile);
+    paint(document.querySelector("#fridge-interior"), drawFridgeInterior);
+
+    const calendarButton = document.querySelector(".calendar");
+    const calendarCanvas = calendarButton.querySelector("canvas");
+    const calendarDateFormat = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric"
+    });
+    let displayedDate = "";
+
+    function refreshCalendar() {
+      const parts = new Map(calendarDateFormat.formatToParts(new Date()).map(part => [part.type, part.value]));
+      const year = Number(parts.get("year"));
+      const month = Number(parts.get("month"));
+      const day = Number(parts.get("day"));
+      const date = `${year}年${month}月${day}日`;
+      if (date === displayedDate) return;
+
+      displayedDate = date;
+      calendarButton.setAttribute("aria-label", `打开日历，今天是${date}`);
+      paint(calendarCanvas, drawCalendar, day);
+      updateAnniversaryDay(Date.UTC(year, month - 1, day));
+    }
+
+    refreshCalendar();
+    window.setInterval(refreshCalendar, 1000);
+    window.addEventListener("focus", refreshCalendar);
+    document.addEventListener("visibilitychange", refreshCalendar);
+
+    const roomView = document.querySelector(".room-view");
+    const narrowRoom = matchMedia("(max-aspect-ratio: 3/2)");
+    function positionRoom() {
+      const roomCenter = (roomView.scrollWidth - roomView.clientWidth) / 2;
+      roomView.scrollLeft = Math.max(0, roomCenter - roomView.clientWidth * 0.17);
+    }
+    positionRoom();
+    narrowRoom.addEventListener("change", positionRoom);
+
+    document.querySelectorAll(".room-object").forEach(button => {
+      const dialog = document.getElementById(button.getAttribute("aria-controls"));
+      button.addEventListener("click", () => {
+        if (button === calendarButton) refreshCalendar();
+        dialog.showModal();
+      });
+    });
+    document.querySelectorAll("dialog .close").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+    document.querySelectorAll("dialog").forEach(dialog => dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    }));
+  </script>
+</body>
+</html>
