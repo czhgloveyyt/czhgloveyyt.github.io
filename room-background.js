@@ -232,19 +232,12 @@ function drawBedroom(ctx) {
   succulent(39,83,true);
   succulent(48,84,false);
 
-  // Bedside table and pleated lamp.
+  // Bedside table.
   rect(119,154,25,4,'#a27759');
   rect(124,139,3,16,woodDark); rect(139,139,3,17,woodDark);
   rect(121,136,23,12,ink); rect(123,138,19,8,'#a6704d');
   rect(123,138,18,1,'#dca675'); rect(132,141,3,2,'#f0c487');
   rect(118,133,27,4,woodDark); rect(119,133,25,2,'#e1b27d');
-  rect(126,130,12,3,'#82664e'); rect(128,129,8,2,'#ca9d64');
-  rect(131,119,3,11,'#8c754f'); rect(131,120,1,8,'#eed09a');
-  polygon([[127,106],[136,106],[142,117],[142,120],[121,120],[121,117]], '#a17452');
-  polygon([[128,106],[135,106],[140,117],[123,117]], '#f1c888');
-  polygon([[129,107],[131,107],[129,117],[126,117]], '#ffdeb0');
-  polygon([[134,107],[135,107],[138,117],[135,117]], '#dfaf75');
-  rect(122,117,18,2,'#ffe2ab'); rect(128,104,7,2,'#ad8558');
 
   // Carved headboard and solid, turned corner posts.
   polygon([[12,184],[126,177],[146,191],[144,197],[27,201],[9,197]], 'rgba(83,57,43,.29)');

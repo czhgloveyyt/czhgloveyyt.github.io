@@ -4,8 +4,8 @@
 
   const names = ["czhg", "yyt"];
   const games = [
-    { id: "tic-tac-toe", title: "井字棋", icon: "×", pieces: ["×", "○"], pieceNames: ["叉", "圈"], rows: 3, columns: 3, streak: 3 },
-    { id: "connect-four", title: "四子棋", icon: "⠿", pieces: ["●", "◎"], pieceNames: ["实心棋", "环纹棋"], rows: 6, columns: 7, streak: 4, gravity: true },
+    { id: "territory", title: "星星地盘", icon: "★", pieces: ["⚑", "⚐"], scoreUnit: "分" },
+    { id: "connect-four", title: "四子棋", icon: "⠿", pieces: ["●", "◎"], pieceNames: ["实心棋", "环纹棋"], rows: 6, columns: 7, streak: 4 },
     { id: "memory", title: "翻牌配对", icon: "▧", pieces: ["◆", "◇"], scoreUnit: "对" },
     { id: "reaction", title: "抢拍", icon: "ϟ", pieces: ["◆", "◇"], scoreUnit: "分" }
   ];
@@ -132,12 +132,140 @@
       return reaction.pause;
     }
 
-    const resetBoard = game.id === "memory" ? createMemoryGame(board, update) : createLineGame(game, board, update);
+    if (game.id === "territory") {
+      const rules = document.createElement("p");
+      rules.id = "toy-territory-rules";
+      rules.className = "toy-territory-rules";
+      rules.textContent = "点按高亮的相邻空格占领它，也可以用方向键选格、按回车占领。普通格 1 分，星星格 2 分。无处可走的一方跳过，棋盘占满后分多的一方获胜。";
+      board.before(rules);
+      board.setAttribute("aria-describedby", rules.id);
+      reset.addEventListener("click", createTerritoryGame(game, board, update));
+      return;
+    }
+
+    const resetBoard = game.id === "memory" ? createMemoryGame(board, update) : createConnectFour(game, board, update);
     reset.addEventListener("click", resetBoard);
   }
 
-  function createLineGame(game, board, update) {
-    const { rows, columns, gravity, pieceNames, pieces, streak } = game;
+  function createTerritoryGame(game, board, update) {
+    const side = 5;
+    const size = side * side;
+    const stars = new Set([2, 10, 12, 14, 22]);
+    const grid = Array(size).fill(null);
+    const scores = [0, 0];
+    let first = 1;
+    let turn;
+    let latest;
+    let focused = 1;
+    let finished;
+
+    const cells = grid.map((_, index) => {
+      const row = Math.floor(index / side);
+      const column = index % side;
+      const tile = button("", "toy-territory-tile");
+      const mark = document.createElement("span");
+      mark.className = "toy-territory-mark";
+      mark.setAttribute("aria-hidden", "true");
+      tile.append(mark);
+      if (stars.has(index)) {
+        const star = document.createElement("span");
+        star.className = "toy-territory-star";
+        star.setAttribute("aria-hidden", "true");
+        star.textContent = "★";
+        tile.append(star);
+        tile.classList.add("toy-territory-tile--star");
+      }
+      tile.tabIndex = index === focused ? 0 : -1;
+      tile.addEventListener("click", () => play(index));
+      tile.addEventListener("focus", () => {
+        cells[focused].tile.tabIndex = -1;
+        focused = index;
+        tile.tabIndex = 0;
+      });
+      tile.addEventListener("keydown", event => {
+        const next = {
+          ArrowUp: row > 0 ? index - side : index,
+          ArrowDown: row < side - 1 ? index + side : index,
+          ArrowLeft: column > 0 ? index - 1 : index,
+          ArrowRight: column < side - 1 ? index + 1 : index
+        };
+        if (!Object.hasOwn(next, event.key)) return;
+        event.preventDefault();
+        cells[next[event.key]].tile.focus();
+      });
+      board.append(tile);
+
+      const neighbors = [index - side, index + side];
+      if (column > 0) neighbors.push(index - 1);
+      if (column < side - 1) neighbors.push(index + 1);
+      return { tile, mark, neighbors, position: `第 ${row + 1} 行第 ${column + 1} 列` };
+    });
+
+    function canClaim(index, player) {
+      return grid[index] === null && cells[index].neighbors.some(neighbor => grid[neighbor] === player);
+    }
+
+    function render(message) {
+      board.dataset.turn = turn;
+      cells.forEach(({ tile, mark, position }, index) => {
+        const owner = grid[index];
+        const available = !finished && canClaim(index, turn);
+        const value = stars.has(index) ? "星星格，2 分" : "普通格，1 分";
+        const state = owner !== null ? `${names[owner]} 的地盘` : (available ? "可占领" : "空格");
+        tile.dataset.player = owner ?? "";
+        tile.classList.toggle("toy-territory-tile--fresh", index === latest);
+        tile.setAttribute("aria-label", `${position}，${value}，${state}`);
+        tile.setAttribute("aria-disabled", !available);
+        mark.textContent = game.pieces[owner] ?? "";
+      });
+      update(turn, message, scores);
+    }
+
+    function play(index) {
+      if (finished || !canClaim(index, turn)) return;
+      grid[index] = turn;
+      scores[turn] += stars.has(index) ? 2 : 1;
+      latest = index;
+
+      if (grid.every(owner => owner !== null)) {
+        finished = true;
+        if (scores[0] === scores[1]) {
+          turn = null;
+          render("这局平手！");
+          return;
+        }
+        turn = scores[0] > scores[1] ? 0 : 1;
+        render(`${names[turn]} 获胜！`);
+        return;
+      }
+
+      const next = 1 - turn;
+      if (!grid.some((_, cellIndex) => canClaim(cellIndex, next))) {
+        render(`${names[next]} 无处可走，${names[turn]} 继续`);
+        return;
+      }
+      turn = next;
+      render(`轮到 ${names[turn]}`);
+    }
+
+    function reset() {
+      grid.fill(null);
+      grid[0] = 0;
+      grid[size - 1] = 1;
+      scores.fill(1);
+      first = 1 - first;
+      turn = first;
+      latest = -1;
+      finished = false;
+      render(`轮到 ${names[turn]}`);
+    }
+
+    reset();
+    return reset;
+  }
+
+  function createConnectFour(game, board, update) {
+    const { rows, columns, pieceNames, streak } = game;
     const grid = Array.from({ length: rows }, () => Array(columns).fill(null));
     let first = 0;
     let turn = first;
@@ -146,35 +274,27 @@
     let lastCell = [];
     let finished = false;
 
-    const tiles = grid.map((row, rowIndex) => row.map((_, columnIndex) => {
-      if (gravity) {
-        const tile = document.createElement("span");
-        tile.className = "toy-slot";
-        tile.setAttribute("aria-hidden", "true");
-        return tile;
-      }
-      const tile = button("", "toy-tile");
-      tile.addEventListener("click", () => play(rowIndex, columnIndex));
-      board.append(tile);
+    const tiles = grid.map(row => row.map(() => {
+      const tile = document.createElement("span");
+      tile.className = "toy-slot";
+      tile.setAttribute("aria-hidden", "true");
       return tile;
     }));
 
     const columnButtons = [];
-    if (gravity) {
-      for (let column = 0; column < columns; column++) {
-        const target = button("", "toy-column");
-        const slotArrow = document.createElement("span");
-        slotArrow.className = "toy-slot-arrow";
-        slotArrow.setAttribute("aria-hidden", "true");
-        slotArrow.textContent = "▾";
-        target.append(slotArrow, ...tiles.map(row => row[column]));
-        target.addEventListener("click", () => {
-          const openRow = dropTarget(grid, column);
-          if (openRow !== null) play(openRow, column);
-        });
-        board.append(target);
-        columnButtons.push(target);
-      }
+    for (let column = 0; column < columns; column++) {
+      const target = button("", "toy-column");
+      const slotArrow = document.createElement("span");
+      slotArrow.className = "toy-slot-arrow";
+      slotArrow.setAttribute("aria-hidden", "true");
+      slotArrow.textContent = "▾";
+      target.append(slotArrow, ...tiles.map(row => row[column]));
+      target.addEventListener("click", () => {
+        const openRow = dropTarget(grid, column);
+        if (openRow !== null) play(openRow, column);
+      });
+      board.append(target);
+      columnButtons.push(target);
     }
 
     function render() {
@@ -183,11 +303,6 @@
         tile.dataset.player = owner ?? "";
         tile.classList.toggle("toy-piece--winning", winningCells.some(([r, c]) => r === rowIndex && c === columnIndex));
         tile.classList.toggle("toy-piece--latest", lastCell[0] === rowIndex && lastCell[1] === columnIndex);
-        if (!gravity) {
-          tile.textContent = pieces[owner] ?? "";
-          tile.setAttribute("aria-disabled", finished || owner !== null);
-          tile.setAttribute("aria-label", `第 ${rowIndex + 1} 行第 ${columnIndex + 1} 列，${pieceNames[owner] ?? "空位"}`);
-        }
       }));
 
       columnButtons.forEach((target, column) => {

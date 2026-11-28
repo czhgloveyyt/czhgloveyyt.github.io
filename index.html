@@ -89,6 +89,7 @@
 
     .room-object:hover,
     .room-object:focus-visible {
+      z-index: 5;
       filter: brightness(1.14) drop-shadow(0 0 3px #fff2ab) drop-shadow(0 0 7px #eab16a);
       outline: 0;
     }
@@ -113,6 +114,26 @@
     .photo-frame { left: 43.33%; top: 13.70%; width: 8.125%; height: 12.96%; }
     .fridge { left: 85.63%; top: 24.44%; width: 11.88%; height: 34.07%; }
     .toys { left: 38.33%; top: 79.26%; width: 16.67%; height: 14.81%; }
+    .bedside-lamp { left: 24.58%; top: 37.41%; width: 5.83%; height: 11.85%; }
+    .bedside-lamp[aria-pressed="true"] { z-index: 5; }
+    .mailbox { left: 57.08%; top: 80%; width: 7.92%; height: 13.33%; }
+
+    .room-shell::after {
+      content: "";
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 27.4% 45%, #ffb55627 0%, #ffbd6a12 6%, #41445f38 18%, #292e548c 45%, #202447b8 86%);
+      transition: opacity 360ms ease;
+    }
+
+    .room-shell.is-night::after { opacity: 1; }
+
+    .room-object:active {
+      filter: brightness(1.14) drop-shadow(0 0 5px #fff2ab);
+    }
 
     dialog {
       width: min(430px, calc(100vw - 36px));
@@ -166,6 +187,7 @@
   <link rel="stylesheet" href="album.css">
   <link rel="stylesheet" href="anniversaries.css">
   <link rel="stylesheet" href="toys-games.css">
+  <link rel="stylesheet" href="mailbox.css">
 </head>
 <body>
   <main class="room-view">
@@ -178,6 +200,8 @@
       <button class="room-object photo-frame" type="button" aria-haspopup="dialog" aria-controls="album-dialog" aria-label="打开相册"><canvas width="39" height="35"></canvas></button>
       <button class="room-object fridge" type="button" aria-haspopup="dialog" aria-controls="fridge-dialog" aria-label="打开冰箱"><canvas width="57" height="92"></canvas></button>
       <button class="room-object toys" type="button" aria-haspopup="dialog" aria-controls="toys-dialog" aria-label="打开双人小游戏" title="双人小游戏"><canvas width="80" height="40"></canvas></button>
+      <button class="room-object bedside-lamp" type="button" aria-label="床头夜灯" aria-pressed="false" title="切换床头夜灯"><canvas width="28" height="32" aria-hidden="true"></canvas></button>
+      <button class="room-object mailbox" type="button" aria-haspopup="dialog" aria-controls="mailbox-dialog" aria-label="打开留言信箱" title="留言信箱"><canvas width="38" height="36" aria-hidden="true"></canvas></button>
     </section>
   </main>
 
@@ -199,6 +223,10 @@
   <dialog id="toys-dialog" aria-labelledby="toys-title">
     <div class="dialog-head"><h2 id="toys-title">玩具角</h2><button class="close" type="button" aria-label="关闭玩具角" autofocus>×</button></div>
     <div id="toy-games" class="dialog-body"></div>
+  </dialog>
+  <dialog id="mailbox-dialog" aria-labelledby="mailbox-title">
+    <div class="dialog-head"><h2 id="mailbox-title">留言信箱</h2><button class="close" type="button" aria-label="关闭留言信箱" autofocus>×</button></div>
+    <div class="dialog-body" id="mailbox-content"></div>
   </dialog>
   <dialog id="album-dialog" aria-labelledby="album-title">
     <div class="album-cover">
@@ -242,11 +270,13 @@
   <script src="room-studio.js"></script>
   <script src="room-objects.js"></script>
   <script src="room-toys.js"></script>
+  <script src="room-extras.js"></script>
   <script src="room-ambient.js"></script>
   <script src="anniversaries.js"></script>
   <script src="toys-games.js"></script>
   <script src="album-photos.js"></script>
   <script src="album.js"></script>
+  <script src="mailbox.js" defer></script>
   <script>
     function paint(canvas, draw, ...args) {
       const context = canvas.getContext("2d");
@@ -261,6 +291,17 @@
     paint(document.querySelector(".fridge canvas"), drawFridge);
     paint(document.querySelector(".toys canvas"), drawToyPile);
     paint(document.querySelector("#fridge-interior"), drawFridgeInterior);
+    paint(document.querySelector(".mailbox canvas"), drawMailbox);
+
+    const roomShell = document.querySelector(".room-shell");
+    const lampButton = document.querySelector(".bedside-lamp");
+    const lampCanvas = lampButton.querySelector("canvas");
+    paint(lampCanvas, drawBedsideLamp, false);
+    lampButton.addEventListener("click", () => {
+      const isNight = roomShell.classList.toggle("is-night");
+      lampButton.setAttribute("aria-pressed", String(isNight));
+      paint(lampCanvas, drawBedsideLamp, isNight);
+    });
 
     const calendarButton = document.querySelector(".calendar");
     const calendarCanvas = calendarButton.querySelector("canvas");
@@ -300,7 +341,7 @@
     positionRoom();
     narrowRoom.addEventListener("change", positionRoom);
 
-    document.querySelectorAll(".room-object").forEach(button => {
+    document.querySelectorAll(".room-object[aria-controls]").forEach(button => {
       const dialog = document.getElementById(button.getAttribute("aria-controls"));
       button.addEventListener("click", () => {
         if (button === calendarButton) refreshCalendar();
